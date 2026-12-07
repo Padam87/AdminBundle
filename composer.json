@@ -27,6 +27,7 @@
     "padam87/form-filter-bundle": "^0.10"
   },
   "suggest": {
-    "jms/serializer": "Serializes table columns and actions (eg. for a JS rendered list)"
+    "jms/serializer": "Serializes table columns and actions (eg. for a JS rendered list)",
+    "padam87/symfony-form-vue": "Serializes the filter form of JS rendered lists (a JMS handler of form views)"
   }
 }

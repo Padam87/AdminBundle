@@ -101,7 +101,10 @@ class ValueNormalizer
         return $this->entityClasses[$value::class] ??= $this->registry->getManagerForClass($value::class) !== null;
     }
 
-    private function isHandled(object $value): bool
+    /**
+     * The value (its class or a parent class) has a JMS handler.
+     */
+    public function isHandled(object $value): bool
     {
         if (!isset($this->handledClasses[$value::class])) {
             $this->handledClasses[$value::class] = false;

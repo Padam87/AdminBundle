@@ -230,9 +230,15 @@ class ListBuilder
     /**
      * Serialized filter form, prepared for rendering outside of the form element:
      * widgets belong to the `filters` form, the label is the placeholder, labels and choices are translated.
+     *
+     * The form view is serialized by a JMS handler, eg. the one of padam87/symfony-form-vue.
      */
     private function filters(FormView $view): array
     {
+        if (!$this->normalizer->isHandled($view)) {
+            throw new \LogicException('The filters of serialized lists need a JMS handler of form views (composer require padam87/symfony-form-vue).');
+        }
+
         $this->prepareFilter($view);
 
         return $this->normalizer->normalize($view, ['Default']);

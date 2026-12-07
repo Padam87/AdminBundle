@@ -19,8 +19,6 @@ services:
     arguments:
       $processor: '@knp_paginator.helper.processor'
 
-  Padam87\AdminBundle\Serializer\FormViewHandler: ~
-
   Padam87\AdminBundle\Twig\ListExtension: ~
 
   Padam87\AdminBundle\Twig\ListRuntime: ~
