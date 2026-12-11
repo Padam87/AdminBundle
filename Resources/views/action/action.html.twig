@@ -7,8 +7,8 @@
     submit: a form (with _method), batch actions submit the batch form (form="batch").
 #}
 
-{% set enabled = entity is not defined or action.isEnabledFor(entity) %}
-{% set url = path(action.routeName, action.routeParameters(entity ?? null)) %}
+{% set url = admin_action_url(action, entity ?? null) %}
+{% set enabled = url is not null and (entity is not defined or action.isEnabledFor(entity)) %}
 
 {% set behavior = action.behavior.value %}
 {% set class = 'btn btn-' ~ action.variant.value ~ ' btn-icon' ~ (enabled ? '' : ' disabled') %}

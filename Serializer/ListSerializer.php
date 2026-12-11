@@ -12,7 +12,7 @@ use Padam87\AdminBundle\Config\Action\Action;
 use Padam87\AdminBundle\Config\IconClass;
 use Padam87\AdminBundle\Config\Table\Column\BooleanColumn;
 use Padam87\AdminBundle\Config\Table\Column\Column;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Padam87\AdminBundle\Routing\AdminUrlGenerator;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -32,7 +32,7 @@ class ListSerializer implements EventSubscriberInterface
 
     public function __construct(
         private TranslatorInterface $translator,
-        private UrlGeneratorInterface $urlGenerator,
+        private AdminUrlGenerator $urlGenerator,
         private Processor $processor,
         private IconClass $iconClass,
     ) {
@@ -94,8 +94,11 @@ class ListSerializer implements EventSubscriberInterface
         $entity = $context->hasAttribute(self::ENTITY) ? $context->getAttribute(self::ENTITY) : null;
 
         $this->add($visitor, 'title', $this->trans($action->getTitle()));
-        $this->add($visitor, 'url', $this->urlGenerator->generate($action->getRouteName(), $action->getRouteParameters($entity)));
-        $this->add($visitor, 'enabled', $entity === null || $action->isEnabledFor($entity));
+        // an admin link without a target (eg. the related entity is missing) has no url, the action is disabled
+        $url = $this->urlGenerator->action($action, $entity);
+
+        $this->add($visitor, 'url', $url);
+        $this->add($visitor, 'enabled', $url !== null && ($entity === null || $action->isEnabledFor($entity)));
         $this->add($visitor, 'behavior', $action->getBehavior()->value);
         $this->add($visitor, 'method', $action->getMethod());
         $this->add($visitor, 'variant', $action->getVariant()->value);

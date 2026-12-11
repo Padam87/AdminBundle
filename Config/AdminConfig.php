@@ -126,8 +126,15 @@ class AdminConfig
         return $actions;
     }
 
+    /**
+     * An action without a route (or admin link) gets the route named after it: the base route name and the name of the action.
+     */
     public function addAction(Action $action): self
     {
+        if ($action->getRouteName() === null && $action->getAdminLink() === null && isset($this->baseRoute)) {
+            $action->setRouteName($this->baseRoute->name . $action->getName());
+        }
+
         $this->actions[$action->getName()] = $action;
 
         return $this;

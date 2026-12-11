@@ -3,6 +3,7 @@
 namespace Padam87\AdminBundle\Config\Action;
 
 use JMS\Serializer\Annotation as Serializer;
+use Padam87\AdminBundle\Routing\AdminLink;
 use Symfony\Component\Translation\TranslatableMessage;
 use Twig\Template;
 
@@ -20,7 +21,10 @@ class Action
     public const TYPE_BATCH = 'batch';
     public const TYPE_TABLE = 'table';
 
-    private string $routeName;
+    // default: the name of the action prefixed with the base route name of its admin (AdminConfig::addAction)
+    private ?string $routeName = null;
+
+    private ?AdminLink $adminLink = null;
 
     private array|\Closure $routeParameters = [];
 
@@ -66,7 +70,7 @@ class Action
         return $this->type;
     }
 
-    public function getRouteName(): string
+    public function getRouteName(): ?string
     {
         return $this->routeName;
     }
@@ -90,6 +94,24 @@ class Action
     public function setRouteParameters(array|\Closure $routeParameters): self
     {
         $this->routeParameters = $routeParameters;
+
+        return $this;
+    }
+
+    public function getAdminLink(): ?AdminLink
+    {
+        return $this->adminLink;
+    }
+
+    /**
+     * Links to a page of an admin instead of a route, eg. ->linkTo(Action::CREATE, Weighing::class);
+     * an entity action without a target links to the page of its entity. See AdminLink.
+     *
+     * @param array<string, mixed>|\Closure $parameters
+     */
+    public function linkTo(string $action = self::EDIT, string|\Closure|null $target = null, array|\Closure $parameters = []): self
+    {
+        $this->adminLink = new AdminLink($action, $target, $parameters);
 
         return $this;
     }

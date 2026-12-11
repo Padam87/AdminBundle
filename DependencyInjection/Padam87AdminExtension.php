@@ -49,7 +49,8 @@ class Padam87AdminExtension extends Extension
                 $adminConfig->addTag('padam87_admin.admin_config');
 
                 $definition
-                    ->addTag('padam87_admin.controller')
+                    // the entity: the admins by entity (AdminRegistry)
+                    ->addTag('padam87_admin.controller', ['entity' => $attribute->entityFqcn])
                     ->addMethodCall(
                         'setConfig',
                         [

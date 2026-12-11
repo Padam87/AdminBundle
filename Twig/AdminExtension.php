@@ -2,8 +2,11 @@
 
 namespace Padam87\AdminBundle\Twig;
 
+use Padam87\AdminBundle\Config\Action\Action;
 use Padam87\AdminBundle\Config\IconClass;
+use Padam87\AdminBundle\Config\Table\Column\RouteColumn;
 use Padam87\AdminBundle\Controller\AdminController;
+use Padam87\AdminBundle\Routing\AdminUrlGenerator;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -14,7 +17,7 @@ class AdminExtension extends AbstractExtension
      */
     private array $controllers = [];
 
-    public function __construct(iterable $controllers, private IconClass $iconClass)
+    public function __construct(iterable $controllers, private IconClass $iconClass, private AdminUrlGenerator $urlGenerator)
     {
         foreach ($controllers as $controller) {
             $this->controllers[$controller::class] = $controller;
@@ -29,6 +32,9 @@ class AdminExtension extends AbstractExtension
             }),
             // the class of an icon by its name (see IconClass)
             new TwigFunction('admin_icon_class', $this->iconClass),
+            // the url of an action (null: an admin link without target), of a route column (null: no link)
+            new TwigFunction('admin_action_url', fn (Action $action, ?object $entity = null) => $this->urlGenerator->action($action, $entity)),
+            new TwigFunction('admin_column_url', fn (RouteColumn $column, object|array $entity) => $column->getUrl($entity, $this->urlGenerator)),
         ];
     }
 }

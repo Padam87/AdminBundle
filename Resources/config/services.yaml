@@ -11,6 +11,17 @@ services:
 
   Padam87\AdminBundle\Config\Table\TableFactory: ~
 
+  Padam87\AdminBundle\Routing\AdminRegistry:
+    arguments:
+      $byController: !tagged_locator { tag: padam87_admin.controller }
+      $byEntity: !tagged_locator { tag: padam87_admin.controller, index_by: entity }
+
+  Padam87\AdminBundle\Routing\AdminUrlGenerator:
+    arguments:
+      $urlGenerator: '@router'
+      $registry: '@Padam87\AdminBundle\Routing\AdminRegistry'
+      $propertyAccessor: '@property_accessor'
+
   Padam87\AdminBundle\Routing\AdminLoader:
     arguments:
       $env: '%kernel.environment%'
@@ -35,4 +46,5 @@ services:
     arguments:
       $controllers: !tagged_iterator padam87_admin.controller
       $iconClass: '@Padam87\AdminBundle\Config\IconClass'
+      $urlGenerator: '@Padam87\AdminBundle\Routing\AdminUrlGenerator'
     tags: [twig.extension]
