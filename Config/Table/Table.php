@@ -17,6 +17,8 @@ class Table
 
     private array $columns = [];
 
+    private array $rowAttributes = [];
+
     private ?FormBuilderInterface $filters = null;
 
     /**
@@ -97,6 +99,27 @@ class Table
     public function addColumn(Column $column): self
     {
         $this->columns[$column->getProperty()] = $this->prepareColumn($column);
+
+        return $this;
+    }
+
+    /**
+     * Attributes of the row of an entity, without the empty ones.
+     */
+    public function getRowAttributes(object $entity): array
+    {
+        return array_filter(array_map(
+            fn (mixed $value) => $value instanceof \Closure ? $value($entity) : $value,
+            $this->rowAttributes
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $rowAttributes values, or closures getting the entity, eg. `['class' => fn (Post $post) => ...]`
+     */
+    public function setRowAttributes(array $rowAttributes): self
+    {
+        $this->rowAttributes = $rowAttributes;
 
         return $this;
     }

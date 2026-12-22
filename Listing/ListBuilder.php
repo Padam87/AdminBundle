@@ -123,7 +123,7 @@ class ListBuilder
         $rows = [];
 
         foreach ($entities as $entity) {
-            $rows[] = $this->doRow($config, $columns, $entity);
+            $rows[] = $this->doRow($config, $table, $columns, $entity);
         }
 
         return $rows;
@@ -131,15 +131,18 @@ class ListBuilder
 
     public function row(AdminConfig $config, Table $table, object|array $entity): array
     {
-        return $this->doRow($config, $this->shownColumns($config, $table), $entity);
+        return $this->doRow($config, $table, $this->shownColumns($config, $table), $entity);
     }
 
-    private function doRow(AdminConfig $config, array $columns, object|array $entity): array
+    private function doRow(AdminConfig $config, Table $table, array $columns, object|array $entity): array
     {
         $realEntity = $this->realEntity($entity);
 
+        $attrs = $table->getRowAttributes($realEntity);
+
         return [
             'id' => $this->propertyAccessor->getValue($realEntity, 'id'),
+            ...($attrs === [] ? [] : ['attrs' => $attrs]),
             'cells' => array_values(array_map(fn (Column $column) => $this->cell($config, $column, $entity), $columns)),
             'actions' => $this->actions($config, Action::TYPE_ENTITY, $realEntity),
         ];
