@@ -10,6 +10,7 @@ use Knp\Component\Pager\Pagination\PaginationInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Padam87\AdminBundle\Config\Action\Action;
 use Padam87\AdminBundle\Config\AdminConfig;
+use Padam87\AdminBundle\Config\Table\FilterSet;
 use Padam87\AdminBundle\Config\Table\Table;
 use Padam87\AdminBundle\Config\Table\TableFactory;
 use Padam87\AdminBundle\Listing\ListBuilder;
@@ -159,28 +160,59 @@ abstract class AdminController extends AbstractController
 
         $filters = $table->getFilters()->getForm();
 
-        if ($request->query->has('sets')) {
-            $data = [];
-
-            foreach ($request->query->all('sets') as $group => $key) {
-                // stale bookmarks and saved views can point to sets that no longer exist
-                $set = is_string($key) ? $table->getFilterSet($key, (string) $group) : null;
-
-                if ($set !== null) {
-                    $data = array_merge($data, $set->getData());
-                }
-            }
-
-            $filters->setData($data);
-        } elseif ($request->query->has('set')) {
-            // @deprecated Leave intact for BC
-            $set = $table->getFilterSet($request->query->get('set'));
-            $filters->setData($set?->getData() ?? []);
+        // @deprecated `set`: Leave intact for BC
+        if ($request->query->has('sets') || $request->query->has('set')) {
+            $filters->setData(array_merge(...array_map(
+                fn (FilterSet $set) => $set->getData(),
+                $this->getAppliedFilterSets($table)
+            )));
         } else {
             $filters->submit($this->editFilterData($request->query->all()));
         }
 
         return $filters;
+    }
+
+    /**
+     * @return FilterSet[]
+     */
+    protected function getAppliedFilterSets(Table $table): array
+    {
+        $request = $this->container->get('request_stack')->getCurrentRequest();
+
+        if ($request->query->has('sets')) {
+            $sets = [];
+
+            foreach ($request->query->all('sets') as $group => $key) {
+                // stale bookmarks and saved views can point to sets that no longer exist
+                $sets[] = is_string($key) ? $table->getFilterSet($key, (string) $group) : null;
+            }
+
+            return array_values(array_filter($sets));
+        }
+
+        if ($request->query->has('set')) {
+            // @deprecated Leave intact for BC
+            return array_values(array_filter([$table->getFilterSet($request->query->get('set'))]));
+        }
+
+        return [];
+    }
+
+    /**
+     * Sort of the applied filter sets, directions by field.
+     *
+     * @return array<string, string>
+     */
+    protected function getFilterSetSort(Table $table): array
+    {
+        $sort = [];
+
+        foreach ($this->getAppliedFilterSets($table) as $set) {
+            $sort = $set->getSort() ?: $sort;
+        }
+
+        return $sort;
     }
 
     protected function paginate(Table $table, ?FormInterface $filters = null, array $options = []): PaginationInterface
@@ -193,11 +225,25 @@ abstract class AdminController extends AbstractController
             $this->container->get(Filters::class)->apply($qb, $filters);
         }
 
+        $options = array_merge($options, $table->getPaginatorOptions());
+        $sort = $this->getFilterSetSort($table);
+
+        // the paginator has one direction for all fields, the sort of the sets is added to the query instead
+        if ($sort !== [] && !$request->query->has($options[PaginatorInterface::SORT_FIELD_PARAMETER_NAME] ?? 'sort')) {
+            unset($options[PaginatorInterface::DEFAULT_SORT_FIELD_NAME], $options[PaginatorInterface::DEFAULT_SORT_DIRECTION]);
+
+            $qb->resetDQLPart('orderBy');
+
+            foreach ($sort as $field => $direction) {
+                $qb->addOrderBy($field, $direction);
+            }
+        }
+
         return $this->container->get('knp_paginator')->paginate(
             $qb,
             $request->query->get('page', 1),
             $request->query->get('items', $table->getItemsPerPage()),
-            array_merge($options, $table->getPaginatorOptions())
+            $options
         );
     }
 
