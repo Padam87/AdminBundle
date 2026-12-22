@@ -111,6 +111,7 @@ class ListBuilder
 
         if ($pagination !== null) {
             $context->setAttribute(ListSerializer::PAGINATION, $pagination);
+            $context->setAttribute(ListSerializer::SORT, $table->getSort());
         }
 
         return $this->serializer->toArray(array_values($this->shownColumns($config, $table)), $context);

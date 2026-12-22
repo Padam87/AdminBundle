@@ -227,9 +227,18 @@ abstract class AdminController extends AbstractController
 
         $options = array_merge($options, $table->getPaginatorOptions());
         $sort = $this->getFilterSetSort($table);
+        $fieldParameter = $options[PaginatorInterface::SORT_FIELD_PARAMETER_NAME] ?? 'sort';
+        $directionParameter = $options[PaginatorInterface::SORT_DIRECTION_PARAMETER_NAME] ?? 'direction';
 
         // the paginator has one direction for all fields, the sort of the sets is added to the query instead
-        if ($sort !== [] && !$request->query->has($options[PaginatorInterface::SORT_FIELD_PARAMETER_NAME] ?? 'sort')) {
+        if ($request->query->has($fieldParameter)) {
+            $table->setSort(array_fill_keys(
+                explode('+', $request->query->getString($fieldParameter)),
+                strtolower($request->query->getString($directionParameter)) === 'asc' ? 'asc' : 'desc'
+            ));
+        } elseif ($sort !== []) {
+            $table->setSort($sort);
+
             unset($options[PaginatorInterface::DEFAULT_SORT_FIELD_NAME], $options[PaginatorInterface::DEFAULT_SORT_DIRECTION]);
 
             $qb->resetDQLPart('orderBy');
@@ -237,6 +246,13 @@ abstract class AdminController extends AbstractController
             foreach ($sort as $field => $direction) {
                 $qb->addOrderBy($field, $direction);
             }
+        } elseif (isset($options[PaginatorInterface::DEFAULT_SORT_FIELD_NAME])) {
+            $fields = $options[PaginatorInterface::DEFAULT_SORT_FIELD_NAME];
+
+            $table->setSort(array_fill_keys(
+                is_array($fields) ? $fields : explode('+', $fields),
+                $options[PaginatorInterface::DEFAULT_SORT_DIRECTION] ?? 'asc'
+            ));
         }
 
         return $this->container->get('knp_paginator')->paginate(

@@ -26,6 +26,11 @@ class Column
     protected bool|string $sortable = true;
 
     /**
+     * @var string[]
+     */
+    protected array $sortFields = [];
+
+    /**
      * Serialization groups of the list value, the value is serialized by JMS as is (entities included) when set.
      */
     protected ?array $listSerializationGroups = null;
@@ -138,6 +143,31 @@ class Column
     public function setSortable(bool|string $sortable): self
     {
         $this->sortable = $sortable;
+
+        return $this;
+    }
+
+    /**
+     * Fields the list can be sorted by when this column is sorted: its own and the others it shows.
+     *
+     * @return string[]
+     */
+    public function getSortFields(): array
+    {
+        return [
+            ...(is_string($this->sortable) ? explode('+', $this->sortable) : []),
+            ...$this->sortFields,
+        ];
+    }
+
+    /**
+     * Other fields the column shows, it is marked as sorted when a filter set or the default sort uses them.
+     *
+     * @param string[] $sortFields with the query alias, eg. `i.createdAt`
+     */
+    public function setSortFields(array $sortFields): self
+    {
+        $this->sortFields = $sortFields;
 
         return $this;
     }

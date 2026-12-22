@@ -26,6 +26,11 @@ class Table
 
     private array $paginatorOptions = [];
 
+    /**
+     * @var array<string, string>
+     */
+    private array $sort = [];
+
     public function getLabelFormat(): ?string
     {
         return $this->labelFormat;
@@ -140,6 +145,26 @@ class Table
     public function setPaginatorOptions(array $paginatorOptions): self
     {
         $this->paginatorOptions = $paginatorOptions;
+
+        return $this;
+    }
+
+    /**
+     * The sort applied to the list (by a column, a filter set or default), known after the pagination.
+     *
+     * @return array<string, string> directions (asc or desc) by field, in order
+     */
+    public function getSort(): array
+    {
+        return $this->sort;
+    }
+
+    /**
+     * @param array<string, string> $sort
+     */
+    public function setSort(array $sort): self
+    {
+        $this->sort = array_map(strtolower(...), $sort);
 
         return $this;
     }

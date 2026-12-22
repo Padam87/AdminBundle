@@ -23,12 +23,14 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - `admin_config` (AdminConfig): the admin of the actions
  * - `admin_entity` (object): the row of entity actions, omitted for global, batch and table actions
  * - `admin_pagination` (SlidingPaginationInterface): sort links of the columns, omitted when not needed
+ * - `admin_sort` (array): the applied sort, directions by field
  */
 class ListSerializer implements EventSubscriberInterface
 {
     public const CONFIG = 'admin_config';
     public const ENTITY = 'admin_entity';
     public const PAGINATION = 'admin_pagination';
+    public const SORT = 'admin_sort';
 
     public function __construct(
         private TranslatorInterface $translator,
@@ -59,15 +61,21 @@ class ListSerializer implements EventSubscriberInterface
 
         $title = $this->translator->trans((string) $column->getTitle());
         $sort = null;
+        $sorted = $this->sorted($column, $context->hasAttribute(self::SORT) ? $context->getAttribute(self::SORT) : []);
 
         if ($column->getSortable() && $context->hasAttribute(self::PAGINATION)) {
             /** @var SlidingPaginationInterface $pagination */
             $pagination = $context->getAttribute(self::PAGINATION);
-            $sort = $this->processor->sortable($pagination, $title, $column->getSortable())['options'];
+            // the link of a sorted column reverses its direction, whether it was sorted by a link, a filter set or default
+            $params = $sorted === null ? [] : [
+                $pagination->getPaginatorOption('sortDirectionParameterName') => $sorted['direction'] === 'asc' ? 'desc' : 'asc',
+            ];
+            $sort = $this->processor->sortable($pagination, $title, $column->getSortable(), [], $params)['options'];
         }
 
         $this->add($visitor, 'title', $title);
         $this->add($visitor, 'sort', $sort);
+        $this->add($visitor, 'sorted', $sorted);
 
         if ($column instanceof BooleanColumn) {
             $this->add($visitor, 'labels', [
@@ -104,6 +112,24 @@ class ListSerializer implements EventSubscriberInterface
         $this->add($visitor, 'variant', $action->getVariant()->value);
         $this->add($visitor, 'icon', $action->getIcon() === null ? null : ($this->iconClass)($action->getIcon()));
         $this->add($visitor, 'confirmation', $this->trans($action->getConfirmation()));
+    }
+
+    /**
+     * Direction of the column in the applied sort, and its order (from 1) when the list is sorted by more fields.
+     *
+     * @param array<string, string> $sort
+     *
+     * @return array{direction: string, order: ?int}|null
+     */
+    private function sorted(Column $column, array $sort): ?array
+    {
+        foreach (array_keys($sort) as $i => $field) {
+            if (in_array($field, $column->getSortFields(), true)) {
+                return ['direction' => $sort[$field], 'order' => count($sort) > 1 ? $i + 1 : null];
+            }
+        }
+
+        return null;
     }
 
     private function trans(TranslatableInterface|string|null $message): ?string
